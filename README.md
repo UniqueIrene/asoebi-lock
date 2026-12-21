@@ -11,3 +11,6 @@ Collect tx: 72ef1a3b71a44fc3cf92e261486ae09a450f7bbd795e8008fabc167b7e3251ad
 ## Run
 stellar contract build
 stellar contract deploy --wasm target/wasm32v1-none/release/hello_world.wasm --source-account host --network testnet
+
+## Live demo
+https://uniqueirene.github.io/asoebi-lock/
