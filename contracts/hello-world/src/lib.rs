@@ -1,5 +1,5 @@
 #![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, token, Address, Env};
+use soroban_sdk::{contract, contractimpl, contracttype, token, Address, Bytes, BytesN, Env};
 
 #[contracttype]
 #[derive(Clone)]
@@ -23,7 +23,6 @@ pub struct AsoEbiLock;
 
 #[contractimpl]
 impl AsoEbiLock {
-    // Host sets up a fabric order
     pub fn create_order(env: Env, host: Address, vendor: Address,
         token: Address, price: i128, deadline: u64) -> u32 {
         host.require_auth();
@@ -36,8 +35,8 @@ impl AsoEbiLock {
         id
     }
 
-    // Guest's money is locked in the contract
-    pub fn pay(env: Env, id: u32, guest: Address) {
+    // Guest locks money with the fingerprint of a secret pickup code
+    pub fn pay(env: Env, id: u32, guest: Address, code_hash: BytesN<32>) {
         guest.require_auth();
         let order: Order = env.storage().persistent().get(&Key::Order(id)).unwrap();
         assert!(env.ledger().timestamp() < order.deadline, "order closed");
@@ -45,17 +44,20 @@ impl AsoEbiLock {
         assert!(!env.storage().persistent().has(&key), "already paid");
         token::Client::new(&env, &order.token)
             .transfer(&guest, &env.current_contract_address(), &order.price);
-        env.storage().persistent().set(&key, &true);
+        env.storage().persistent().set(&key, &code_hash);
     }
 
-    // Guest has the fabric, so the vendor gets paid
-    pub fn confirm(env: Env, id: u32, guest: Address) {
-        guest.require_auth();
+    // At pickup, vendor enters the guest's code and is paid
+    pub fn collect(env: Env, id: u32, guest: Address, code: Bytes) {
         let order: Order = env.storage().persistent().get(&Key::Order(id)).unwrap();
+        order.vendor.require_auth();
+        let saved: BytesN<32> = env.storage().persistent()
+            .get(&Key::Paid(id, guest.clone())).unwrap();
+        assert!(env.crypto().sha256(&code).to_bytes() == saved, "wrong code");
         Self::release(&env, id, &guest, &order, &order.vendor);
     }
 
-    // No fabric by the deadline, so the guest gets money back
+    // Not collected by the deadline, so the guest gets money back
     pub fn refund(env: Env, id: u32, guest: Address) {
         guest.require_auth();
         let order: Order = env.storage().persistent().get(&Key::Order(id)).unwrap();

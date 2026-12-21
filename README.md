@@ -1,11 +1,13 @@
 # AsoEbi Lock
-Protected payments for aso-ebi fabric. Guests' money stays locked in a
-Soroban contract until they confirm collection, or is refunded after the deadline.
+Guests pay for aso-ebi fabric into a Soroban contract, not to a person.
+The vendor is paid only by entering the guest's secret pickup code.
+If the fabric isn't collected by the deadline, the guest can claim a refund.
 
 ## Testnet
-Contract: CDQGQ5TC32IXGMNT2H5SP4QX4XD6FZDRUQWZMLGT5Z4MLK22RYY4MFNT
-Pay tx: 268b0827611e996365d869388edd500af73aabb8546225fe4819330c5a2c9868
-Confirm tx: dd6726dca6a03977f2d25a9e9e8405affc6f48081d6207a964ac4c8b628bd579
+Contract: CAG5PDNYII3DCCAILQKU2RLD5TA6HKM7STOVCCRKERA26VJOZQ32HGBD
+Pay tx: 6bb3d03145e1eb355813cb2de679cd7b7fc7030966197d70cd81e40245c21451
+Collect tx: 72ef1a3b71a44fc3cf92e261486ae09a450f7bbd795e8008fabc167b7e3251ad
 
 ## Run
 stellar contract build
+stellar contract deploy --wasm target/wasm32v1-none/release/hello_world.wasm --source-account host --network testnet
